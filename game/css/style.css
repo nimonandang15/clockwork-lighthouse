@@ -1,0 +1,252 @@
+/* The Clockwork Lighthouse — painted point-and-click adventure.
+   Gouache dusk palette: deep teal sea, amber lamp glow, parchment dialogue. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: #101820;
+  font-family: Georgia, 'Times New Roman', serif;
+  overflow: hidden;
+}
+
+#stage {
+  position: relative;
+  width: 1280px; height: 720px;
+  margin: 0 auto;
+  background: #0d1a24;
+  overflow: hidden;
+  box-shadow: 0 0 60px rgba(0, 0, 0, .8);
+  cursor: default;
+  user-select: none;
+}
+
+#scene-img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity .45s ease;
+}
+#scene-img.fading { opacity: 0; }
+
+/* Warm dusk vignette over every scene, so hotspots and text stay legible. */
+#vignette {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 55%, rgba(6,12,20,.38) 100%);
+}
+
+/* ---- top bar: title, scene name, lamp progress ---- */
+#topbar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 5;
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 18px;
+  background: linear-gradient(180deg, rgba(8,14,22,.82), rgba(8,14,22,0));
+  color: #f3e2b8;
+  pointer-events: none;
+}
+#topbar .game-title {
+  font-size: 19px; letter-spacing: 2px; font-variant: small-caps;
+  text-shadow: 0 2px 6px #000;
+}
+#topbar .scene-name {
+  font-size: 14px; font-style: italic; color: #cfe3e8; opacity: .9;
+}
+#topbar .spacer { flex: 1; }
+#lamp-progress { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #f3e2b8; }
+#lamp-progress .lamp-dot {
+  width: 15px; height: 15px; border-radius: 50%;
+  border: 2px solid #f3c96b; background: rgba(0,0,0,.4);
+  transition: background .4s, box-shadow .4s;
+}
+#lamp-progress .lamp-dot.lit {
+  background: #ffd76a;
+  box-shadow: 0 0 12px 3px rgba(255, 205, 90, .85);
+}
+#click-count { font-size: 13px; color: #9fb6bd; }
+
+/* ---- hotspots ---- */
+#hotspots { position: absolute; inset: 0; z-index: 3; }
+.hotspot {
+  position: absolute;
+  border: 0; background: transparent; padding: 0;
+  cursor: pointer;
+}
+.hotspot .marker {
+  position: absolute; left: 50%; top: 50%;
+  width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 224, 138, .95);
+  background: radial-gradient(circle, rgba(255,214,106,.9) 0%, rgba(255,214,106,.25) 60%, transparent 70%);
+  box-shadow: 0 0 10px rgba(255, 205, 90, .7);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+.hotspot:hover .marker, .hotspot.kb-focus .marker {
+  transform: scale(1.35);
+  box-shadow: 0 0 18px 4px rgba(255, 205, 90, .95);
+}
+.hotspot .tag {
+  position: absolute; left: 50%; top: -30px; transform: translateX(-50%);
+  white-space: nowrap;
+  background: rgba(10, 18, 26, .92);
+  color: #ffe9ad;
+  border: 1px solid #c9a45c;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 14px; font-style: italic;
+  opacity: 0; pointer-events: none;
+  transition: opacity .15s;
+}
+.hotspot:hover .tag, .hotspot.kb-focus .tag { opacity: 1; }
+.hotspot.taken { display: none; }
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: .85; }
+  50% { transform: scale(1.18); opacity: 1; }
+}
+
+/* Floating cursor label that names what a click will do. */
+#cursor-label {
+  position: absolute; z-index: 8; pointer-events: none;
+  background: rgba(10, 18, 26, .92); color: #ffe9ad;
+  border: 1px solid #c9a45c; border-radius: 6px;
+  padding: 3px 9px; font-size: 13px; font-style: italic;
+  transform: translate(16px, 14px);
+  opacity: 0; transition: opacity .12s;
+  white-space: nowrap;
+}
+#cursor-label.on { opacity: 1; }
+
+/* ---- dialogue ---- */
+#dialogue {
+  position: absolute; left: 24px; right: 24px; bottom: 88px; z-index: 6;
+  min-height: 96px;
+  background: linear-gradient(180deg, rgba(16,24,32,.94), rgba(10,16,22,.96));
+  border: 1px solid #c9a45c;
+  border-radius: 10px;
+  padding: 12px 20px 14px;
+  color: #f5ecd2;
+  box-shadow: 0 6px 24px rgba(0,0,0,.6);
+  cursor: pointer;
+}
+#dialogue.hidden { display: none; }
+#dialogue .speaker {
+  font-variant: small-caps; letter-spacing: 2px; font-size: 15px;
+  color: #ffd76a; margin-bottom: 4px;
+}
+#dialogue .line { font-size: 18px; line-height: 1.45; min-height: 26px; }
+#dialogue .continue {
+  position: absolute; right: 14px; bottom: 8px;
+  font-size: 12px; color: #9fb6bd; font-style: italic;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+/* ---- inventory strip ---- */
+#inventory {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 72px; z-index: 6;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 18px;
+  background: linear-gradient(0deg, rgba(8,14,22,.95), rgba(8,14,22,.78));
+  border-top: 1px solid rgba(201, 164, 92, .55);
+}
+#inventory .inv-label {
+  font-variant: small-caps; letter-spacing: 2px; font-size: 13px;
+  color: #c9a45c; margin-right: 4px; white-space: nowrap;
+}
+.inv-slot {
+  width: 56px; height: 56px;
+  border: 2px solid #5d6b74; border-radius: 8px;
+  background: rgba(255,255,255,.05);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; color: #f3e2b8;
+  transition: border-color .15s, box-shadow .15s;
+}
+.inv-slot .glyph { font-size: 26px; line-height: 1; }
+.inv-slot .name { font-size: 10px; margin-top: 2px; text-align: center; line-height: 1.1; }
+.inv-slot.empty { cursor: default; opacity: .45; }
+.inv-slot.selected {
+  border-color: #ffd76a;
+  box-shadow: 0 0 14px rgba(255, 205, 90, .8);
+  background: rgba(255, 205, 90, .14);
+}
+.inv-slot.used { opacity: .35; text-decoration: line-through; }
+#inventory .inv-hint {
+  margin-left: auto; font-size: 13px; font-style: italic; color: #9fb6bd;
+  text-align: right; max-width: 340px;
+}
+
+/* ---- journal (second progression system) ---- */
+#journal-btn {
+  position: absolute; top: 52px; right: 18px; z-index: 7;
+  background: rgba(10,18,26,.85); color: #ffe9ad;
+  border: 1px solid #c9a45c; border-radius: 8px;
+  padding: 7px 12px; font-family: inherit; font-size: 14px; font-style: italic;
+  cursor: pointer;
+}
+#journal-btn:hover { background: rgba(30,42,54,.95); }
+#journal {
+  position: absolute; top: 96px; right: 18px; width: 320px; z-index: 9;
+  background: rgba(12,20,28,.97); border: 1px solid #c9a45c; border-radius: 10px;
+  padding: 14px 16px; color: #f5ecd2;
+  box-shadow: 0 8px 28px rgba(0,0,0,.7);
+}
+#journal.hidden { display: none; }
+#journal h3 { font-variant: small-caps; letter-spacing: 2px; color: #ffd76a; font-size: 16px; margin-bottom: 8px; }
+#journal li { font-size: 14px; line-height: 1.4; margin: 6px 0 6px 16px; }
+#journal .close { float: right; background: none; border: 0; color: #9fb6bd; font-size: 16px; cursor: pointer; }
+
+/* ---- title screen ---- */
+#title-screen {
+  position: absolute; inset: 0; z-index: 20;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 38%, rgba(20,34,48,.25), rgba(6,10,16,.88) 78%);
+  color: #f5ecd2; text-align: center; cursor: pointer;
+}
+#title-screen.hidden { display: none; }
+#title-screen h1 {
+  font-size: 54px; font-variant: small-caps; letter-spacing: 4px;
+  color: #ffd76a; text-shadow: 0 0 30px rgba(255, 190, 60, .55), 0 3px 8px #000;
+}
+#title-screen .subtitle { font-size: 19px; font-style: italic; color: #cfe3e8; margin-top: 8px; }
+#title-screen .counts { font-size: 15px; color: #f3e2b8; margin-top: 18px; line-height: 1.7; }
+#title-screen .counts b { color: #ffd76a; }
+#title-screen .begin {
+  margin-top: 30px; font-size: 18px; letter-spacing: 2px; font-variant: small-caps;
+  border: 1px solid #c9a45c; border-radius: 8px; padding: 10px 26px;
+  background: rgba(255, 205, 90, .12);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+#title-screen .controls { margin-top: 22px; font-size: 13px; color: #9fb6bd; font-style: italic; }
+
+/* ---- win screen ---- */
+#win-screen {
+  position: absolute; inset: 0; z-index: 20;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 40%, rgba(255,205,90,.28), rgba(6,10,16,.9) 80%);
+  color: #f5ecd2; text-align: center;
+}
+#win-screen.hidden { display: none; }
+#win-screen h1 {
+  font-size: 46px; font-variant: small-caps; letter-spacing: 3px;
+  color: #ffd76a; text-shadow: 0 0 34px rgba(255, 190, 60, .7), 0 3px 8px #000;
+}
+#win-screen p { font-size: 18px; font-style: italic; line-height: 1.6; margin-top: 14px; max-width: 640px; }
+#win-screen .stats { margin-top: 20px; font-size: 15px; color: #f3e2b8; line-height: 1.8; }
+#win-screen .stats b { color: #ffd76a; }
+#win-screen button {
+  margin-top: 26px; font-family: inherit; font-size: 17px; letter-spacing: 2px; font-variant: small-caps;
+  color: #1a1206; background: #ffd76a; border: 0; border-radius: 8px;
+  padding: 11px 28px; cursor: pointer;
+}
+#win-screen button:hover { background: #ffe08a; }
+
+/* Lit-lamp glow that sweeps the lamp room once the lamp is lit. */
+#beam {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, rgba(255, 214, 106, .5), rgba(255, 214, 106, .12) 45%, transparent 70%);
+  opacity: 0; transition: opacity 1.2s;
+}
+#beam.on { opacity: 1; animation: sweep 6s ease-in-out infinite alternate; }
+@keyframes sweep {
+  from { transform: translateX(-3%) scale(1); }
+  to { transform: translateX(3%) scale(1.04); }
+}

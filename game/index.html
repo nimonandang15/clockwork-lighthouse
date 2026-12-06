@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Clockwork Lighthouse — a painted point-and-click mystery</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <img id="scene-img" src="assets/scene-cliff.jpg" alt="The Cliff Path — Dusk">
+  <div id="vignette"></div>
+  <div id="beam"></div>
+  <div id="hotspots"></div>
+  <div id="cursor-label"></div>
+
+  <div id="topbar">
+    <span class="game-title">The Clockwork Lighthouse</span>
+    <span class="scene-name" id="scene-name">The Cliff Path — Dusk</span>
+    <span class="spacer"></span>
+    <span id="lamp-progress">Lamp:
+      <span class="lamp-dot" title="Oil the gears"></span>
+      <span class="lamp-dot" title="Clean the lens"></span>
+      <span class="lamp-dot" title="Light the lamp"></span>
+    </span>
+    <span id="click-count">0 clicks</span>
+  </div>
+
+  <button id="journal-btn" type="button">Keeper's Journal (<span id="journal-count">0</span>)</button>
+  <div id="journal" class="hidden">
+    <button class="close" type="button" aria-label="Close journal">✕</button>
+    <h3>Keeper's Journal</h3>
+    <ul id="journal-list"></ul>
+  </div>
+
+  <div id="dialogue" class="hidden">
+    <div class="speaker"></div>
+    <div class="line"></div>
+    <div class="continue">click to continue ▸</div>
+  </div>
+
+  <div id="inventory"><span class="inv-label">Satchel</span></div>
+
+  <div id="title-screen">
+    <h1>The Clockwork Lighthouse</h1>
+    <div class="subtitle">A painted point-and-click mystery on Gull Rock</div>
+    <div class="counts">
+      <b>3 scenes</b> · <b>16 hotspots</b> · <b>3 satchel objects</b> · <b>1 keeper who remembers</b><br>
+      <b>6 journal clues</b> · <b>3 lamp steps</b> · <b>1 ship to save</b> — oil the gears, clean the lens, turn the crank.
+    </div>
+    <div class="begin">Click to begin</div>
+    <div class="controls">Mouse: click hotspots, talk, take, use · Keyboard: Tab cycles hotspots, Enter uses one, Space continues dialogue, Esc closes panels</div>
+  </div>
+
+  <div id="win-screen" class="hidden">
+    <h1>The Lamp Burns Again</h1>
+    <p>Three turns of the crank, and the dark breaks open. The beam sweeps the storm sea in gold — and far below, the <i>Merryweather</i> turns for home, her crew waving at a light that remembers who lit it.</p>
+    <div class="stats">
+      Finished in <b id="win-clicks">0</b> clicks · <b id="win-time">0 min</b> · Journal clues <b id="win-clues">0 of 6</b><br>
+      Old Maren is already writing tonight in the logbook: <i>“The light remembers who lit it.”</i>
+    </div>
+    <button type="button">Play again</button>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
